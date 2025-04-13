@@ -1,0 +1,20 @@
+<div class="create-audiobook-container">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>Create New Audiobook</mat-card-title>
+    </mat-card-header>
+    
+    <mat-card-content>
+      <form (ngSubmit)="createAudiobook()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Audiobook Title</mat-label>
+          <input matInput [(ngModel)]="audiobookTitle" name="audiobookTitle" required>
+        </mat-form-field>
+        
+        <button mat-raised-button color="primary" type="submit">
+          Create Audiobook
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

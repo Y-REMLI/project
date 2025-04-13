@@ -1,0 +1,34 @@
+.dashboard-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+h1 {
+  color: #333;
+  margin-bottom: 2rem;
+}
+
+.dashboard-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+}
+
+.create-card {
+  padding: 1.5rem;
+}
+
+.create-card mat-card-title {
+  color: #333;
+  margin-bottom: 1rem;
+}
+
+.create-card p {
+  color: #666;
+  margin-bottom: 1.5rem;
+}
+
+mat-card-actions {
+  padding: 1rem 0 0;
+}
