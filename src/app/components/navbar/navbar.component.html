@@ -1,0 +1,85 @@
+<mat-toolbar color="primary" class="navbar">
+  <div class="navbar-container">
+    <!-- Logo/Brand -->
+    <div class="brand">
+      <a routerLink="/" class="brand-link">
+        <mat-icon>audiotrack</mat-icon>
+        <span class="brand-name">Yodio</span>
+      </a>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="nav-links">
+      <!-- Always visible links -->
+      <a mat-button routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+        <mat-icon>home</mat-icon>
+        Home
+      </a>
+
+      <!-- Links for authenticated users only -->
+      <ng-container *ngIf="isLoggedIn">
+        <a mat-button routerLink="/dashboard" routerLinkActive="active">
+          <mat-icon>dashboard</mat-icon>
+          Dashboard
+        </a>
+        <a mat-button routerLink="/create-audiobook" routerLinkActive="active">
+          <mat-icon>add_circle</mat-icon>
+          Create Audiobook
+        </a>
+        <a mat-button routerLink="/characters" routerLinkActive="active">
+          <mat-icon>people</mat-icon>
+          Characters
+        </a>
+      </ng-container>
+
+      <!-- Links for public users only -->
+      <ng-container *ngIf="!isLoggedIn">
+        <a mat-button routerLink="/contact">
+          <mat-icon>email</mat-icon>
+          Contact Us
+        </a>
+      </ng-container>
+    </nav>
+
+    <!-- User Menu -->
+    <div class="user-section">
+      <!-- Show when NOT logged in -->
+      <div *ngIf="!isLoggedIn" class="login-section">
+        <button mat-raised-button color="accent" (click)="goToLogin()">
+          <mat-icon>login</mat-icon>
+          Login
+        </button>
+      </div>
+
+      <!-- Show when logged in -->
+      <div *ngIf="isLoggedIn" class="user-menu">
+        <button mat-button [matMenuTriggerFor]="userMenu" class="user-button">
+          <mat-icon>account_circle</mat-icon>
+          <span class="username">{{ username }}</span>
+          <mat-icon>arrow_drop_down</mat-icon>
+        </button>
+        
+        <mat-menu #userMenu="matMenu">
+          <button mat-menu-item disabled>
+            <mat-icon>person</mat-icon>
+            <span>{{ username }}</span>
+          </button>
+          <mat-divider></mat-divider>
+          <button mat-menu-item routerLink="/dashboard">
+            <mat-icon>dashboard</mat-icon>
+            <span>Dashboard</span>
+          </button>
+          <button mat-menu-item routerLink="/profile">
+            <mat-icon>settings</mat-icon>
+            <span>Profile</span>
+          </button>
+          <mat-divider></mat-divider>
+          <button mat-menu-item (click)="logout()">
+            <mat-icon>logout</mat-icon>
+            <span>Logout</span>
+          </button>
+        </mat-menu>
+      </div>
+    </div>
+  </div>
+</mat-toolbar>

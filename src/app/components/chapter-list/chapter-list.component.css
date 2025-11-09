@@ -1,0 +1,329 @@
+/* ===== Card Container ===== */
+.chapter-list-card {
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+mat-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 24px 16px 24px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+mat-card-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 24px;
+  font-weight: 600;
+  color: white;
+  margin: 0;
+}
+
+mat-card-title mat-icon {
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+}
+
+.header-actions {
+  margin-left: auto;
+}
+
+.header-actions button {
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  color: white;
+  font-weight: 500;
+}
+
+.header-actions button:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+mat-card-content {
+  padding: 0;
+}
+
+/* ===== Loading State ===== */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  gap: 16px;
+}
+
+.loading-container p {
+  color: #666;
+  margin: 0;
+  font-size: 16px;
+}
+
+/* ===== Error Message ===== */
+.error-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px;
+  color: #f44336;
+  gap: 12px;
+}
+
+.error-message mat-icon {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  color: #f44336;
+}
+
+.error-message p {
+  margin: 0;
+  font-size: 16px;
+  text-align: center;
+}
+
+/* ===== Empty State ===== */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80px 20px;
+  text-align: center;
+  color: #666;
+}
+
+.empty-state mat-icon {
+  font-size: 72px;
+  width: 72px;
+  height: 72px;
+  color: #bbb;
+  margin-bottom: 20px;
+}
+
+.empty-state h3 {
+  margin: 0 0 12px 0;
+  font-size: 22px;
+  font-weight: 500;
+  color: #333;
+}
+
+.empty-state p {
+  margin: 0 0 24px 0;
+  font-size: 15px;
+  color: #666;
+}
+
+/* ===== Table Container ===== */
+.table-container {
+  overflow-x: auto;
+  margin: 0;
+  background: white;
+}
+
+/* ===== Chapters Table ===== */
+.chapters-table {
+  width: 100%;
+  background: white;
+  border-collapse: collapse;
+}
+
+/* Table Header */
+.table-header {
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  border-bottom: 2px solid #667eea;
+}
+
+.chapters-table th {
+  padding: 16px 20px;
+  font-weight: 600;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #4a5568;
+  border-bottom: none;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.column-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: #667eea;
+}
+
+/* Table Rows */
+.table-row {
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.table-row:hover {
+  background-color: #f8fafc;
+  transform: scale(1.005);
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+}
+
+.table-row:nth-child(even) {
+  background-color: #fafbfc;
+}
+
+.table-row:nth-child(even):hover {
+  background-color: #f1f5f9;
+}
+
+.chapters-table td {
+  padding: 20px;
+  font-size: 14px;
+  color: #2d3748;
+  border-bottom: none;
+}
+
+/* Column-specific Styles */
+.number-column {
+  width: 10%;
+  min-width: 80px;
+  text-align: center;
+}
+
+.chapter-number {
+  display: inline-block;
+  padding: 6px 14px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 16px;
+  min-width: 36px;
+  height: 36px;
+  line-height: 24px;
+}
+
+.name-column {
+  width: 30%;
+  min-width: 180px;
+}
+
+.name-column strong {
+  color: #1a202c;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.description-column {
+  width: 45%;
+  min-width: 250px;
+}
+
+.description-text {
+  color: #4a5568;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.actions-column {
+  width: 15%;
+  min-width: 120px;
+  text-align: right;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.action-btn {
+  transition: all 0.2s ease;
+}
+
+.action-btn:hover {
+  transform: scale(1.1);
+}
+
+/* ===== Snackbar Styles ===== */
+::ng-deep .success-snackbar {
+  background-color: #4caf50 !important;
+  color: white !important;
+}
+
+::ng-deep .error-snackbar {
+  background-color: #f44336 !important;
+  color: white !important;
+}
+
+/* ===== Responsive Design ===== */
+@media (max-width: 1200px) {
+  .description-column {
+    width: 40%;
+    min-width: 200px;
+  }
+  
+  .chapters-table th,
+  .chapters-table td {
+    padding: 14px 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  mat-card-header {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  
+  .header-actions {
+    width: 100%;
+  }
+  
+  .header-actions button {
+    width: 100%;
+  }
+  
+  .chapters-table {
+    font-size: 12px;
+  }
+  
+  .chapters-table th,
+  .chapters-table td {
+    padding: 12px 8px;
+  }
+  
+  .description-column {
+    width: 35%;
+    min-width: 150px;
+  }
+  
+  .chapter-number {
+    padding: 4px 10px;
+    font-size: 14px;
+    min-width: 30px;
+    height: 30px;
+    line-height: 22px;
+  }
+  
+  .action-buttons {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+@media (max-width: 480px) {
+  .table-container {
+    overflow-x: scroll;
+  }
+  
+  .chapters-table {
+    min-width: 600px;
+  }
+}

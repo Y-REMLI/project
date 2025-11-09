@@ -1,18 +1,30 @@
 <div class="script-processor">
+  <!-- Back Button -->
+  <button class="back-button" (click)="goBack()">← Back to Chapters</button>
+  
   <h2>Script Processor</h2>
   
-  <div class="input-mode-selector">
-    <button 
-      [class.active]="inputMode === 'file'"
-      (click)="inputMode = 'file'">
-      Upload File
-    </button>
-    <button 
-      [class.active]="inputMode === 'text'"
-      (click)="inputMode = 'text'">
-      Paste Text
-    </button>
+  <!-- Loading Indicator -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="loading-spinner"></div>
+    <p>Loading script...</p>
   </div>
+  
+  <div [class.loading]="isLoading">
+    <div class="input-mode-selector">
+      <button 
+        [class.active]="inputMode === 'file'"
+        (click)="inputMode = 'file'"
+        [disabled]="isLoading">
+        Upload File
+      </button>
+      <button 
+        [class.active]="inputMode === 'text'"
+        (click)="inputMode = 'text'"
+        [disabled]="isLoading">
+        Paste Text
+      </button>
+    </div>
   
   <div class="upload-section" *ngIf="inputMode === 'file'">
     <label class="file-upload">
@@ -39,7 +51,7 @@
     <h3>Script Content</h3>
     
     <div class="script-lines">
-      <div *ngFor="let line of scriptLines; let i = index" class="script-line"
+      <div *ngFor="let line of scriptLines; let i = index; trackBy: trackByIndex" class="script-line"
            [class.active]="selectedLine === i">
         <div class="line-number">{{ i + 1 }}</div>
         <div class="line-content">
@@ -52,7 +64,7 @@
             </div>
             <textarea 
               [(ngModel)]="scriptLines[i]"
-              (ngModelChange)="updateLine(i)"
+              (focus)="selectedLine = i"
               class="line-input"
               [rows]="getTextareaRows(scriptLines[i])"
               (input)="adjustTextareaHeight($event)">
@@ -96,24 +108,61 @@
     </div>
 
     <div class="actions">
-      <button (click)="generateJson()" 
-              [disabled]="!isProcessingComplete()"
-              class="generate-button">
-        Generate JSON
-      </button>
-      <button (click)="generateAudioFile('wav')"
-              [disabled]="!isProcessingComplete() || isGeneratingAudio"
-              class="generate-button">
-        {{ isGeneratingAudio ? 'Generating Audio...' : 'Generate WAV Audio' }}
-      </button>
-      <button (click)="generateAudioFile('mp3')"
-              [disabled]="!isProcessingComplete() || isGeneratingAudio"
-              class="generate-button">
-        {{ isGeneratingAudio ? 'Generating Audio...' : 'Generate MP3 Audio' }}
-      </button>
       <div *ngIf="!isProcessingComplete()" class="warning">
-        Please assign characters to all lines before generating output
+        Please assign characters to all lines before saving
+      </div>
+      <div class="button-group">
+        <button (click)="saveScript()" 
+                [disabled]="!isProcessingComplete() || isSaving || isGeneratingAudio"
+                class="save-button">
+          {{ isSaving ? 'Saving...' : 'Save Script' }}
+        </button>
+        <button (click)="generateAudio()"
+                [disabled]="!isProcessingComplete() || isGeneratingAudio || isSaving"
+                class="generate-audio-button">
+          <span *ngIf="!isGeneratingAudio && !isSaving">
+            {{ hasExistingAudio ? '🔄 Recompile Audio' : '🎵 Generate Audio' }}
+          </span>
+          <span *ngIf="isSaving && isGeneratingAudio">
+            <span class="spinner"></span> Saving script...
+          </span>
+          <span *ngIf="!isSaving && isGeneratingAudio">
+            <span class="spinner"></span> Generating audio...
+          </span>
+        </button>
+        <button *ngIf="hasExistingAudio" 
+                (click)="regenerateAllAudio()"
+                [disabled]="!isProcessingComplete() || isGeneratingAudio || isSaving"
+                class="regenerate-all-button"
+                title="Force regenerate all audio lines (ignores cache)">
+          <span *ngIf="!isGeneratingAudio && !isSaving">♻️ Regenerate All</span>
+          <span *ngIf="isGeneratingAudio">
+            <span class="spinner"></span> Regenerating...
+          </span>
+        </button>
       </div>
     </div>
+    
+    <div *ngIf="successMessage" class="success-message" [class.info-message]="successMessage.includes('Saving') || successMessage.includes('Generating')">
+      {{ successMessage }}
+    </div>
+
+    <!-- Audio Player Section -->
+    <div *ngIf="generatedAudioUrl" class="audio-player-section">
+      <h3>Generated Chapter Audio</h3>
+      <div class="audio-player-container">
+        <audio controls [src]="generatedAudioUrl" class="audio-player">
+          Your browser does not support the audio element.
+        </audio>
+        <button (click)="downloadAudio()" class="download-button" title="Download Audio">
+          📥 Download MP3
+        </button>
+      </div>
+      <div class="audio-info">
+        <span class="duration-badge">Duration: {{ audioDuration | number:'1.0-0' }}s</span>
+      </div>
+    </div>
+    
+    <div id="audio-container"></div>
   </div>
 </div>

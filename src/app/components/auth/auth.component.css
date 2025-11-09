@@ -17,10 +17,16 @@
 
 .auth-card h2 {
   text-align: center;
-  margin-bottom: 2rem;
+  margin-bottom: 0.5rem;
   color: #333;
 }
 
+.subtitle {
+  text-align: center;
+  color: #666;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+}
 
 form {
   display: flex;
@@ -37,6 +43,15 @@ mat-form-field {
   margin-top: 1rem;
 }
 
-button[type="submit"] {
+.submit-button {
   margin-top: 1rem;
+  width: 100%;
+  height: 48px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+mat-hint {
+  font-size: 0.75rem;
+  color: #666;
 }

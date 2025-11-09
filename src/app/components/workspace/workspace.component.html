@@ -1,0 +1,68 @@
+<div class="workspace-container">
+  <!-- Loading Spinner -->
+  <div *ngIf="loading" class="loading-container">
+    <mat-spinner></mat-spinner>
+    <p>Loading workspace...</p>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error && !loading" class="error-container">
+    <mat-card class="error-card">
+      <mat-card-content>
+        <h3>Error</h3>
+        <p>{{ error }}</p>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Workspace Content -->
+  <div *ngIf="audiobook && !loading" class="workspace-content">
+    <!-- Audiobook Header -->
+    <mat-card class="audiobook-header">
+      <mat-card-header>
+        <mat-card-title>{{ audiobook.name }}</mat-card-title>
+        <mat-card-subtitle>Audiobook Workspace</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p><strong>Created:</strong> {{ audiobook.created_at | date:'short' }}</p>
+        <p *ngIf="audiobook.updated_at"><strong>Updated:</strong> {{ audiobook.updated_at | date:'short' }}</p>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Tabbed Content Section -->
+    <div class="tabbed-container">
+      <mat-tab-group 
+        [(selectedIndex)]="selectedTabIndex" 
+        animationDuration="300ms"
+        class="workspace-tabs"
+      >
+        <!-- Characters Tab -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">people</mat-icon>
+            <span class="tab-label">Characters</span>
+          </ng-template>
+          <div class="tab-content">
+            <app-character-list [bookId]="bookId!"></app-character-list>
+          </div>
+        </mat-tab>
+
+        <!-- Chapters Tab -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">menu_book</mat-icon>
+            <span class="tab-label">Chapters</span>
+          </ng-template>
+          <div class="tab-content">
+            <app-chapter-list [bookId]="bookId!"></app-chapter-list>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+    </div>
+
+    <!-- Script Processor Panel (Future) -->
+    <!-- <div class="panel-container">
+      <app-script-processor [bookId]="bookId!"></app-script-processor>
+    </div> -->
+  </div>
+</div>

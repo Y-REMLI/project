@@ -1,34 +1,120 @@
 .dashboard-container {
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 2rem;
 }
 
-h1 {
-  color: #333;
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 2rem;
 }
 
-.dashboard-content {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 2rem;
-}
-
-.create-card {
-  padding: 1.5rem;
-}
-
-.create-card mat-card-title {
+.dashboard-header h1 {
   color: #333;
-  margin-bottom: 1rem;
+  margin: 0;
 }
 
-.create-card p {
+.dashboard-header button mat-icon {
+  margin-right: 8px;
+}
+
+.dashboard-content {
+  width: 100%;
+}
+
+/* Loading state */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem;
   color: #666;
-  margin-bottom: 1.5rem;
 }
 
-mat-card-actions {
-  padding: 1rem 0 0;
+.loading-container p {
+  margin-top: 1rem;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+}
+
+.empty-icon {
+  font-size: 72px;
+  width: 72px;
+  height: 72px;
+  color: #ccc;
+  margin: 0 auto 1rem;
+}
+
+.empty-state h2 {
+  color: #666;
+  margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+  color: #999;
+  margin-bottom: 2rem;
+}
+
+.empty-state button mat-icon {
+  margin-right: 8px;
+}
+
+/* Audiobooks table */
+.audiobooks-table-container {
+  overflow-x: auto;
+}
+
+.audiobooks-table {
+  width: 100%;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.audiobooks-table th {
+  background-color: #f5f5f5;
+  font-weight: 600;
+  color: #333;
+  padding: 16px;
+}
+
+.audiobooks-table td {
+  padding: 16px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.audiobooks-table tr:last-child td {
+  border-bottom: none;
+}
+
+.audiobooks-table td button {
+  margin-right: 8px;
+}
+
+.audiobooks-table td button:last-child {
+  margin-right: 0;
+}
+
+/* Audiobook name link */
+.audiobook-link {
+  color: #1976d2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.audiobook-link:hover {
+  color: #1565c0;
+  text-decoration: underline;
+}
+
+.audiobook-link strong {
+  font-weight: 600;
 }

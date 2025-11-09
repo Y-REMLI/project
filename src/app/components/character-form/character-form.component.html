@@ -1,0 +1,122 @@
+<h2 mat-dialog-title>{{ title }}</h2>
+
+<mat-dialog-content>
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+  </div>
+
+  <form (ngSubmit)="onSubmit()" #characterForm="ngForm">
+    <!-- Name Input -->
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Character Name</mat-label>
+      <input
+        matInput
+        [(ngModel)]="name"
+        name="name"
+        required
+        maxlength="255"
+        placeholder="e.g., Harry Potter, Narrator"
+      />
+      <mat-hint align="end">{{ name.length }}/255</mat-hint>
+    </mat-form-field>
+
+    <!-- Loading Voices Spinner -->
+    <div *ngIf="loadingVoices" class="loading-voices">
+      <mat-spinner diameter="30"></mat-spinner>
+      <span>Loading voices...</span>
+    </div>
+
+    <!-- Language Filter -->
+    <mat-form-field appearance="outline" class="full-width" *ngIf="!loadingVoices">
+      <mat-label>Filter by Language</mat-label>
+      <mat-select [(ngModel)]="selectedLanguage" name="language" (selectionChange)="onLanguageChange()">
+        <mat-option value="all">All Languages ({{ allVoices.length }} voices)</mat-option>
+        <mat-option *ngFor="let lang of availableLanguages" [value]="lang">
+          {{ lang.toUpperCase() }} ({{ (allVoices | filter:lang:'language').length }} voices)
+        </mat-option>
+      </mat-select>
+      <mat-hint>Filter voices by language code</mat-hint>
+    </mat-form-field>
+
+    <!-- Voice Selection -->
+    <mat-form-field appearance="outline" class="full-width" *ngIf="!loadingVoices">
+      <mat-label>Voice</mat-label>
+      <mat-select [(ngModel)]="voice" name="voice" required>
+        <mat-option *ngFor="let v of filteredVoices" [value]="v.id">
+          {{ getVoiceDisplayName(v) }}
+        </mat-option>
+      </mat-select>
+      <mat-hint>{{ filteredVoices.length }} voices available</mat-hint>
+    </mat-form-field>
+
+    <!-- Pitch Slider -->
+    <div class="slider-container">
+      <label>Pitch: {{ formatPitch(pitch) }}</label>
+      <mat-slider
+        min="0.5"
+        max="2.0"
+        step="0.1"
+        [(ngModel)]="pitch"
+        name="pitch"
+        discrete
+        [displayWith]="formatPitch"
+        class="full-width"
+      >
+        <input matSliderThumb />
+      </mat-slider>
+      <div class="slider-hint">Lower = deeper voice, Higher = higher voice</div>
+    </div>
+
+    <!-- Volume Slider -->
+    <div class="slider-container">
+      <label>Volume: {{ formatVolume(volume) }}</label>
+      <mat-slider
+        min="0.0"
+        max="1.0"
+        step="0.1"
+        [(ngModel)]="volume"
+        name="volume"
+        discrete
+        [displayWith]="formatVolume"
+        class="full-width"
+      >
+        <input matSliderThumb />
+      </mat-slider>
+      <div class="slider-hint">0.0 = silent, 1.0 = maximum volume</div>
+    </div>
+
+    <!-- Rate Slider -->
+    <div class="slider-container">
+      <label>Rate (Speed): {{ formatRate(rate) }}</label>
+      <mat-slider
+        min="0.5"
+        max="2.0"
+        step="0.1"
+        [(ngModel)]="rate"
+        name="rate"
+        discrete
+        [displayWith]="formatRate"
+        class="full-width"
+      >
+        <input matSliderThumb />
+      </mat-slider>
+      <div class="slider-hint">Lower = slower speech, Higher = faster speech</div>
+    </div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()" [disabled]="loading">
+    Cancel
+  </button>
+  <button
+    mat-raised-button
+    color="primary"
+    (click)="onSubmit()"
+    [disabled]="loading || !name.trim() || !voice"
+  >
+    <mat-spinner *ngIf="loading" diameter="20" class="button-spinner"></mat-spinner>
+    <span *ngIf="!loading">{{ submitButtonText }}</span>
+  </button>
+</mat-dialog-actions>

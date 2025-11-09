@@ -1,0 +1,17 @@
+<div class="voice-selector">
+    <label for="gtts">Select GTTS Voice:</label>
+    <select id="gtts" [(ngModel)]="selectedGttsVoice">
+      <option *ngFor="let voice of gttsVoices" [value]="voice">{{ voice }}</option>
+    </select>
+  </div>
+  
+  <div>
+    <label for="edge">Select Edge Voice:</label>
+<select id="edge" [(ngModel)]="selectedEdgeVoice">
+  <option *ngFor="let voice of edgeVoices" [value]="voice.ShortName">
+    {{ voice.FriendlyName }}
+  </option>
+</select>
+
+  </div>
+  

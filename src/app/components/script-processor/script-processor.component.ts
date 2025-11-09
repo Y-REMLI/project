@@ -1,8 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CharacterMapping } from '../../models/character-mapping';
-import { CharacterService } from '../../services/character.service';
+import { Router, ActivatedRoute } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { CharacterService, Character } from '../../services/character.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-script-processor',
@@ -12,29 +14,155 @@ import { CharacterService } from '../../services/character.service';
   styleUrls: ['./script-processor.component.css']
 })
 export class ScriptProcessorComponent implements OnInit {
+  bookId!: string;
+  chapterId!: string;
+  
   scriptContent: string = '';
   scriptLines: string[] = [];
   lineCharacters: string[] = [];
   lineTypes: string[] = [];
   lineEmotions: string[] = [];
   fileName: string = '';
+  role: string = '';
   selectedLine: number = -1;
   inputMode: 'file' | 'text' = 'file';
   synth = window.speechSynthesis;
   isPlaying: boolean = false;
   currentPlayingLine: number = -1;
-  characters: CharacterMapping[] = [];
+  characters: Character[] = [];
   isGeneratingAudio: boolean = false;
+  isSaving: boolean = false;
+  isLoading: boolean = false;
+  isLoadingAudioStatus: boolean = false;
+  successMessage: string = '';
   audioContext: AudioContext | null = null;
+  generatedAudioUrl: string = '';
+  audioDuration: number = 0;
+  hasExistingAudio: boolean = false;
+  lastAudioGenerated: string = '';
   
-  constructor(private characterService: CharacterService) {}
+  constructor(
+    private characterService: CharacterService,
+    private http: HttpClient,
+    private router: Router,
+    private route: ActivatedRoute
+  ) {}
 
   ngOnInit() {
-    this.characterService.characters$.subscribe(characters => {
-      this.characters = characters;
+    // Get bookId and chapterId from route params
+    this.route.paramMap.subscribe(params => {
+      this.bookId = params.get('bookId')!;
+      this.chapterId = params.get('chapterId')!;
+      
+      console.log('📖 ScriptProcessorComponent - Book ID:', this.bookId, 'Chapter ID:', this.chapterId);
+      
+      if (this.bookId && this.chapterId) {
+        this.loadCharacters();
+        this.loadScript();
+        this.loadAudioStatus();
+      }
     });
   }
-  
+
+  loadCharacters() {
+    this.characterService.getCharacters(this.bookId).subscribe({
+      next: (characters) => {
+        this.characters = characters;
+        console.log('✅ Loaded characters:', characters.length);
+      },
+      error: (error) => {
+        console.error('❌ Error loading characters:', error);
+      }
+    });
+  }
+
+  loadAudioStatus() {
+    this.isLoadingAudioStatus = true;
+    const url = `${environment.apiUrl}/api/books/${this.bookId}/chapters/${this.chapterId}/audio_status`;
+    
+    console.log('🔍 Loading audio status from:', url);
+    
+    this.http.get<any>(url).subscribe({
+      next: (response) => {
+        this.isLoadingAudioStatus = false;
+        
+        console.log('📥 Audio status response:', response);
+        
+        if (response.has_audio && response.audio_url) {
+          this.hasExistingAudio = true;
+          // Add cache-busting timestamp to force browser reload
+          const timestamp = new Date().getTime();
+          this.generatedAudioUrl = `${environment.apiUrl}${response.audio_url}?t=${timestamp}`;
+          this.audioDuration = response.duration || 0;
+          this.lastAudioGenerated = response.last_generated || '';
+          
+          console.log('✅ Loaded existing audio:', {
+            hasExistingAudio: this.hasExistingAudio,
+            generatedAudioUrl: this.generatedAudioUrl,
+            duration: this.audioDuration,
+            lastGenerated: this.lastAudioGenerated
+          });
+        } else {
+          this.hasExistingAudio = false;
+          console.log('ℹ️ No existing audio found for this chapter');
+        }
+      },
+      error: (error) => {
+        this.isLoadingAudioStatus = false;
+        console.log('⚠️ Audio status error:', error.status, error.message);
+        if (error.status !== 404) {
+          console.error('❌ Error loading audio status:', error);
+        }
+      }
+    });
+  }
+
+  loadScript() {
+    this.isLoading = true;
+    const url = `${environment.apiUrl}/api/books/${this.bookId}/chapters/${this.chapterId}/script`;
+    
+    this.http.get<any>(url).subscribe({
+      next: (response) => {
+        if (response && response.lines && response.lines.length > 0) {
+          console.log('✅ Loading saved script with', response.lines.length, 'lines');
+          
+          // Populate arrays from saved script
+          this.scriptLines = [];
+          this.lineCharacters = [];
+          this.lineTypes = [];
+          this.lineEmotions = [];
+          
+          response.lines.forEach((line: any) => {
+            this.scriptLines.push(line.text || '');
+            this.lineCharacters.push(line.character_id || '');
+            this.lineTypes.push(line.line_type || 'DIALOGUE');
+            this.lineEmotions.push(line.emotion || 'NEUTRAL');
+          });
+          
+          this.isLoading = false;
+          console.log('✅ Script restored:', {
+            lines: this.scriptLines.length,
+            characters: this.lineCharacters.filter(c => c).length,
+            types: this.lineTypes.length,
+            emotions: this.lineEmotions.length
+          });
+        } else {
+          // No script found or empty
+          console.log('ℹ️ No saved script found');
+          this.isLoading = false;
+        }
+      },
+      error: (error) => {
+        // Script doesn't exist yet - this is normal for new chapters
+        if (error.status === 404) {
+          console.log('ℹ️ No saved script found (new chapter)');
+        } else {
+          console.error('❌ Error loading script:', error);
+        }
+        this.isLoading = false;
+      }
+    });
+  }
 
   onFileSelected(event: any) {
     const file = event.target.files[0];
@@ -59,6 +187,10 @@ export class ScriptProcessorComponent implements OnInit {
   onPastedText() {
     this.fileName = 'pasted-text.txt';
     this.processText(this.scriptContent);
+  }
+
+  trackByIndex(index: number, item: any): number {
+    return index;
   }
 
   updateLine(index: number) {
@@ -130,7 +262,7 @@ export class ScriptProcessorComponent implements OnInit {
     return this.lineCharacters.every(char => char !== '');
   }
 
-  getCharacterById(id: string): CharacterMapping | undefined {
+  getCharacterById(id: string): Character | undefined {
     return this.characters.find(char => char.id === id);
   }
 
@@ -158,12 +290,12 @@ export class ScriptProcessorComponent implements OnInit {
     this.currentPlayingLine = index;
 
     const utterance = new SpeechSynthesisUtterance(this.scriptLines[index]);
-    utterance.pitch = character.voiceSettings.pitch;
-    utterance.rate = character.voiceSettings.rate;
-    utterance.volume = character.voiceSettings.volume;
+    utterance.pitch = character.pitch || 1.0;
+    utterance.rate = character.rate || 1.0;
+    utterance.volume = character.volume || 1.0;
 
     const voices = this.synth.getVoices();
-    const voice = voices.find(v => v.name === character.voiceSettings.voice);
+    const voice = voices.find(v => v.name === character.voice);
     if (voice) {
       utterance.voice = voice;
     }
@@ -184,248 +316,244 @@ export class ScriptProcessorComponent implements OnInit {
     }
   }
 
-  async generateAudioFile(format: 'mp3' | 'wav' = 'wav') {
+  saveScript() {
     if (!this.isProcessingComplete()) {
-      alert('Please assign characters to all lines first.');
+      alert('Please assign characters to all lines before saving.');
       return;
     }
 
-    this.isGeneratingAudio = true;
-    const audioBlobs: Blob[] = [];
+    this.isSaving = true;
+    this.successMessage = '';
+
+    // Prepare script data
+    const scriptData = {
+      lines: this.scriptLines.map((text, index) => ({
+        order: index + 1,
+        text: text,
+        character_id: this.lineCharacters[index],
+        line_type: this.lineTypes[index],
+        emotion: this.lineEmotions[index],
+        pitch: 1.0,
+        rate: 1.0,
+        volume: 1.0
+      }))
+    };
+
+    console.log('💾 Saving script:', scriptData);
+
+    // Save to backend
+    const url = `${environment.apiUrl}/api/books/${this.bookId}/chapters/${this.chapterId}/script`;
     
-    try {
-      for (let i = 0; i < this.scriptLines.length; i++) {
-        const characterId = this.lineCharacters[i];
-        const character = this.getCharacterById(characterId);
+    this.http.put(url, scriptData).subscribe({
+      next: (response: any) => {
+        this.isSaving = false;
+        this.successMessage = '✓ Script saved successfully!';
+        console.log('✅ Script saved:', response);
         
-        if (!character) continue;
-
-        const audioBlob = await this.textToAudioBlob(
-          this.scriptLines[i],
-          character.voiceSettings,
-          
-        );
-        
-        if (audioBlob) {
-          audioBlobs.push(audioBlob);
-        }
-      }
-
-      // Combine all audio blobs
-      const mimeType = format === 'mp3' ? 'audio/mpeg' : 'audio/wav';
-      const combinedBlob = new Blob(audioBlobs, { type: mimeType });
-      
-      // Download the file
-      const url = URL.createObjectURL(combinedBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${this.fileName.replace('.txt', '')}_audio.${format}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Error generating audio:', error);
-      alert('Error generating audio file. Please try again.');
-    } finally {
-      this.isGeneratingAudio = false;
-    }
-  }
-
-  // private async textToAudioBlob(text: string, voiceSettings: any, format: 'mp3' | 'wav'): Promise<Blob | null> {
-  //   return new Promise((resolve) => {
-  //     const utterance = new SpeechSynthesisUtterance(text);
-  //     utterance.pitch = voiceSettings.pitch;
-  //     utterance.rate = voiceSettings.rate;
-  //     utterance.volume = voiceSettings.volume;
-
-  //     const voices = this.synth.getVoices();
-  //     const voice = voices.find(v => v.name === voiceSettings.voice);
-  //     if (voice) {
-  //       utterance.voice = voice;
-  //     }
-
-  //     // Use audio worklet for recording
-  //     const audioCtx = new AudioContext();
-  //     const destination = audioCtx.createMediaStreamDestination();
-  //     const mimeType = format === 'mp3' ? 'audio/mpeg' : 'audio/wav';
-  //     const mediaRecorder = new MediaRecorder(destination.stream, {
-  //       mimeType: format === 'mp3' ? 'audio/webm;codecs=opus' : 'audio/webm;codecs=opus'
-  //     });
-      
-  //     const chunks: Blob[] = [];
-
-  //     mediaRecorder.ondataavailable = (e) => {
-  //       if (e.data.size > 0) {
-  //         chunks.push(e.data);
-  //       }
-  //     };
-
-  //     mediaRecorder.onstop = async () => {
-  //       const blob = new Blob(chunks, { type: 'audio/webm' });
-        
-  //       if (format === 'mp3') {
-  //         // Convert to MP3 using FFmpeg.js or similar library
-  //         // Note: This is a simplified version, you might want to add proper MP3 conversion
-  //         resolve(blob);
-  //       } else {
-  //         resolve(blob);
-  //       }
-        
-  //       audioCtx.close();
-  //     };
-
-  //     mediaRecorder.start();
-
-  //     utterance.onend = () => {
-  //       mediaRecorder.stop();
-  //     };
-
-  //     this.synth.speak(utterance);
-  //   });
-  // }
-
-
-  private async setupAudioWorklet(): Promise<AudioWorkletNode> {
-    const audioContext = new AudioContext();
-    await audioContext.audioWorklet.addModule('assets/audioCapture.worklet.js');
-    return new AudioWorkletNode(audioContext, 'audio-capture-processor');
-  }
-
-  private async textToAudioBlob(text: string, voiceSettings: any): Promise<Blob> {
-    return new Promise(async (resolve) => {
-      try {
-        const audioContext = new AudioContext();
-        const workletNode = await this.setupAudioWorklet();
-        const chunks: Float32Array[] = [];
-
-        // Connect speech synthesis to audio worklet
-        const sourceNode = audioContext.createMediaStreamSource(await audioContext.createMediaStreamDestination().stream);
-        sourceNode.connect(workletNode);
-        workletNode.connect(audioContext.destination);
-
-        // Collect audio data from worklet
-        workletNode.port.onmessage = (event) => {
-          if (event.data.samples) {
-            chunks.push(new Float32Array(event.data.samples));
-          }
-        };
-
-        // Create and configure utterance
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.pitch = voiceSettings.pitch;
-        utterance.rate = voiceSettings.rate;
-        utterance.volume = voiceSettings.volume;
-
-        const voices = this.synth.getVoices();
-        const voice = voices.find(v => v.name === voiceSettings.voice);
-        if (voice) {
-          utterance.voice = voice;
-        }
-
-        // Handle speech end
-        utterance.onend = () => {
-          setTimeout(() => {
-            // Convert collected chunks to WAV format
-            const wavData = this.createWAVFile(chunks, audioContext.sampleRate);
-            const blob = new Blob([wavData], { type: 'audio/wav' });
-            resolve(blob);
-            audioContext.close();
-          }, 100);
-        };
-
-        // Start speech
-        this.synth.speak(utterance);
-      } catch (error) {
-        console.error('Audio capture error:', error);
-        resolve(new Blob([], { type: 'audio/wav' }));
+        // Clear success message after 3 seconds
+        setTimeout(() => {
+          this.successMessage = '';
+        }, 3000);
+      },
+      error: (error) => {
+        this.isSaving = false;
+        console.error('❌ Error saving script:', error);
+        alert('Error saving script. Please try again.');
       }
     });
   }
 
-  private createWAVFile(audioData: Float32Array[], sampleRate: number): ArrayBuffer {
-    const numChannels = 1;
-    const totalSamples = audioData.reduce((acc, curr) => acc + curr.length, 0);
-    
-    // WAV header calculation
-    const headerSize = 44;
-    const dataSize = totalSamples * 2; // 16-bit samples
-    const buffer = new ArrayBuffer(headerSize + dataSize);
-    const view = new DataView(buffer);
-
-    // Write WAV header
-    const writeString = (offset: number, string: string) => {
-      for (let i = 0; i < string.length; i++) {
-        view.setUint8(offset + i, string.charCodeAt(i));
-      }
-    };
-
-    writeString(0, 'RIFF');                     // RIFF identifier
-    view.setUint32(4, 36 + dataSize, true);     // File size
-    writeString(8, 'WAVE');                     // WAVE identifier
-    writeString(12, 'fmt ');                    // Format chunk identifier
-    view.setUint32(16, 16, true);               // Format chunk length
-    view.setUint16(20, 1, true);                // Sample format (1 = PCM)
-    view.setUint16(22, numChannels, true);      // Number of channels
-    view.setUint32(24, sampleRate, true);       // Sample rate
-    view.setUint32(28, sampleRate * 2, true);   // Byte rate
-    view.setUint16(32, 2, true);                // Block align
-    view.setUint16(34, 16, true);               // Bits per sample
-    writeString(36, 'data');                    // Data chunk identifier
-    view.setUint32(40, dataSize, true);         // Data chunk length
-
-    // Write audio data
-    let offset = 44;
-    for (const chunk of audioData) {
-      for (let i = 0; i < chunk.length; i++) {
-        const sample = Math.max(-1, Math.min(1, chunk[i]));
-        view.setInt16(offset, sample * 0x7FFF, true);
-        offset += 2;
-      }
+  generateAudio() {
+    if (!this.isProcessingComplete()) {
+      alert('Please assign characters to all lines before generating audio.');
+      return;
     }
 
-    return buffer;
-  }
+    // Set loading state
+    this.isGeneratingAudio = true;
+    this.isSaving = true;
+    this.successMessage = 'Saving script...';
 
-  generateJson() {
-    if (!this.isProcessingComplete()) return;
+    console.log('💾 Auto-saving script before audio generation...');
 
-    const script = {
-      version: "1.0",
-      metadata: {
-        title: this.fileName.replace('.txt', ''),
-        author: "Unknown",
-        processingDate: new Date().toISOString(),
-        totalLines: this.scriptLines.length,
-        characters: [...new Set(this.lineCharacters)]
-      },
-      script: this.scriptLines.map((line, index) => {
-        const character = this.getCharacterById(this.lineCharacters[index]);
-        return {
-          id: `line_${(index + 1).toString().padStart(3, '0')}`,
-          type: this.lineTypes[index],
-          characterId: this.lineCharacters[index],
-          text: line,
-          emotion: this.lineEmotions[index],
-          voiceSettings: character?.voiceSettings || {
-            pitch: 1.0,
-            rate: 1.0,
-            voice: "Microsoft David - English (United States)"
-          },
-          timestamp: index * 5,
-          duration: 5
-        };
-      })
+    // Step 1: Save the script first to ensure database has latest version
+    const scriptData = {
+      lines: this.scriptLines.map((text, index) => ({
+        order: index + 1,
+        text: text,
+        character_id: this.lineCharacters[index],
+        line_type: this.lineTypes[index],
+        emotion: this.lineEmotions[index],
+        pitch: 1.0,
+        rate: 1.0,
+        volume: 1.0
+      }))
     };
 
-    const blob = new Blob([JSON.stringify(script, null, 2)], { type: 'application/json' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${this.fileName.replace('.txt', '')}_processed.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
+    const saveUrl = `${environment.apiUrl}/api/books/${this.bookId}/chapters/${this.chapterId}/script`;
+    
+    // Save script first
+    this.http.put(saveUrl, scriptData).subscribe({
+      next: (saveResponse: any) => {
+        console.log('✅ Script saved successfully, now generating audio...');
+        this.isSaving = false;
+        this.successMessage = 'Generating audio...';
+
+        // Step 2: Now generate audio using the saved script
+        this.performAudioGeneration();
+      },
+      error: (saveError) => {
+        this.isGeneratingAudio = false;
+        this.isSaving = false;
+        this.successMessage = '';
+        console.error('❌ Error saving script:', saveError);
+        
+        // Provide detailed error message
+        const errorMsg = saveError.error?.detail || saveError.message || 'Unknown error';
+        alert(`Failed to save script before generating audio.\n\nError: ${errorMsg}\n\nPlease try again.`);
+      }
+    });
+  }
+
+  private performAudioGeneration(forceRegenerate: boolean = false) {
+    const mode = forceRegenerate ? 'FULL REGENERATION' : 'incremental compilation';
+    console.log(`🎵 Starting ${mode} for chapter:`, this.chapterId);
+
+    // Call backend to generate audio with force parameter
+    const url = `${environment.apiUrl}/api/books/${this.bookId}/chapters/${this.chapterId}/generate_audio?force=${forceRegenerate}`;
+    
+    this.http.post(url, {}).subscribe({
+      next: (response: any) => {
+        this.isGeneratingAudio = false;
+        
+        if (response.success) {
+          // Update audio URL with cache-busting timestamp to force reload
+          const timestamp = new Date().getTime();
+          this.generatedAudioUrl = `${environment.apiUrl}${response.audio_url}?t=${timestamp}`;
+          this.audioDuration = response.duration;
+          this.hasExistingAudio = true;
+          
+          // Format duration
+          const minutes = Math.floor(response.duration / 60);
+          const seconds = Math.floor(response.duration % 60);
+          const durationStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+          
+          // Show success message with regeneration details
+          const modeLabel = forceRegenerate ? 'regenerated' : 'compiled';
+          this.successMessage = response.message || `✓ Audio ${modeLabel} successfully! Duration: ${durationStr}`;
+          
+          console.log(`✅ Audio ${modeLabel}:`, {
+            url: response.audio_url,
+            duration: response.duration,
+            regenerated: response.regenerated_lines || 0,
+            total: response.total_lines || 0,
+            wasFullRegeneration: forceRegenerate
+          });
+          
+          // Clear success message after 5 seconds
+          setTimeout(() => {
+            this.successMessage = '';
+          }, 5000);
+        } else {
+          const errorMsg = response.message || 'Failed to generate audio.';
+          this.successMessage = '';
+          alert(errorMsg);
+        }
+      },
+      error: (error) => {
+        this.isGeneratingAudio = false;
+        this.successMessage = '';
+        console.error('❌ Error generating audio:', error);
+        
+        // Provide detailed error message
+        let errorMsg = 'Error generating audio.';
+        
+        if (error.error?.detail) {
+          errorMsg += `\n\nDetails: ${error.error.detail}`;
+        } else if (error.status === 400) {
+          errorMsg += '\n\nPossible issues:\n- Missing character voice assignments\n- Invalid character data';
+        } else if (error.status === 404) {
+          errorMsg += '\n\nScript not found. Please save the script first.';
+        } else if (error.status === 500) {
+          errorMsg += '\n\nServer error. Check backend logs for details.';
+        }
+        
+        alert(errorMsg);
+      }
+    });
+  }
+
+  regenerateAllAudio() {
+    if (!confirm('Regenerate all audio files for this chapter?\n\nThis will rebuild all lines regardless of changes. Continue?')) {
+      return;
+    }
+
+    if (!this.isProcessingComplete()) {
+      alert('Please assign characters to all lines before regenerating audio.');
+      return;
+    }
+
+    // Set loading state
+    this.isGeneratingAudio = true;
+    this.isSaving = true;
+    this.successMessage = 'Saving script...';
+
+    console.log('🔄 Starting full regeneration...');
+
+    // Step 1: Save the script first
+    const scriptData = {
+      lines: this.scriptLines.map((text, index) => ({
+        order: index + 1,
+        text: text,
+        character_id: this.lineCharacters[index],
+        line_type: this.lineTypes[index],
+        emotion: this.lineEmotions[index],
+        pitch: 1.0,
+        rate: 1.0,
+        volume: 1.0
+      }))
+    };
+
+    const saveUrl = `${environment.apiUrl}/api/books/${this.bookId}/chapters/${this.chapterId}/script`;
+    
+    this.http.put(saveUrl, scriptData).subscribe({
+      next: (saveResponse: any) => {
+        console.log('✅ Script saved successfully, now regenerating all audio...');
+        this.isSaving = false;
+        this.successMessage = 'Regenerating all audio...';
+
+        // Step 2: Force full regeneration
+        this.performAudioGeneration(true);  // true = force regenerate
+      },
+      error: (saveError) => {
+        this.isGeneratingAudio = false;
+        this.isSaving = false;
+        this.successMessage = '';
+        console.error('❌ Error saving script:', saveError);
+        
+        const errorMsg = saveError.error?.detail || saveError.message || 'Unknown error';
+        alert(`Failed to save script before regenerating audio.\n\nError: ${errorMsg}\n\nPlease try again.`);
+      }
+    });
+  }
+
+  downloadAudio() {
+    if (!this.generatedAudioUrl) {
+      alert('No audio file available. Please generate audio first.');
+      return;
+    }
+
+    // Create a temporary anchor element to trigger download
+    const link = document.createElement('a');
+    link.href = this.generatedAudioUrl;
+    link.download = `chapter_${this.chapterId}_audio.mp3`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  goBack() {
+    // Navigate back to workspace chapters tab
+    this.router.navigate(['/workspace', this.bookId]);
   }
 }

@@ -1,0 +1,69 @@
+<h2 mat-dialog-title>{{ title }}</h2>
+
+<mat-dialog-content>
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+  </div>
+
+  <form (ngSubmit)="onSubmit()" #chapterForm="ngForm">
+    <!-- Chapter Number Input -->
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Chapter Number</mat-label>
+      <input
+        matInput
+        type="number"
+        [(ngModel)]="number"
+        name="number"
+        required
+        min="1"
+        placeholder="e.g., 1, 2, 3..."
+      />
+      <mat-hint align="start">Order of this chapter in the book</mat-hint>
+      <mat-error *ngIf="isNumberTaken()">Chapter {{ number }} already exists</mat-error>
+    </mat-form-field>
+
+    <!-- Name Input -->
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Chapter Name</mat-label>
+      <input
+        matInput
+        [(ngModel)]="name"
+        name="name"
+        required
+        maxlength="255"
+        placeholder="e.g., The Beginning, The Quest, Final Showdown"
+      />
+      <mat-hint align="end">{{ name.length }}/255</mat-hint>
+    </mat-form-field>
+
+    <!-- Description Textarea -->
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Description (Optional)</mat-label>
+      <textarea
+        matInput
+        [(ngModel)]="description"
+        name="description"
+        rows="4"
+        maxlength="1000"
+        placeholder="Brief description or summary of this chapter..."
+      ></textarea>
+      <mat-hint align="end">{{ description.length }}/1000</mat-hint>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()" [disabled]="loading">
+    Cancel
+  </button>
+  <button
+    mat-raised-button
+    color="primary"
+    (click)="onSubmit()"
+    [disabled]="loading || !name.trim() || number < 1 || isNumberTaken()"
+  >
+    <mat-spinner *ngIf="loading" diameter="20" class="button-spinner"></mat-spinner>
+    <span *ngIf="!loading">{{ submitButtonText }}</span>
+  </button>
+</mat-dialog-actions>

@@ -1,25 +1,82 @@
 <div class="auth-container">
   <div class="auth-card">
-    <h2>{{ isLogin ? 'Login' : 'Sign Up' }}</h2>
+    <h2>{{ isLogin ? 'Login' : 'Create Account' }}</h2>
+    <p class="subtitle">{{ isLogin ? 'Welcome back!' : 'Join Yodio today' }}</p>
+    
     <form (ngSubmit)="onSubmit()">
-      <mat-form-field appearance="outline">
+      <!-- Username field - only for registration -->
+      <mat-form-field appearance="outline" *ngIf="!isLogin">
         <mat-label>Username</mat-label>
-        <input matInput [(ngModel)]="username" name="username" required>
+        <input 
+          matInput 
+          [(ngModel)]="username" 
+          name="username" 
+          required
+          placeholder="Choose a username (3-20 characters)"
+          [disabled]="isLoading">
+        <mat-hint>Letters, numbers, and underscores only</mat-hint>
       </mat-form-field>
 
+      <!-- Email field -->
+      <mat-form-field appearance="outline">
+        <mat-label>{{ isLogin ? 'Email or Username' : 'Email' }}</mat-label>
+        <input 
+          matInput 
+          type="email" 
+          [(ngModel)]="email" 
+          name="email" 
+          required
+          [placeholder]="isLogin ? 'Enter email or username' : 'your@email.com'"
+          [disabled]="isLoading">
+      </mat-form-field>
+
+      <!-- Password field -->
       <mat-form-field appearance="outline">
         <mat-label>Password</mat-label>
-        <input matInput type="password" [(ngModel)]="password" name="password" required>
+        <input 
+          matInput 
+          type="password" 
+          [(ngModel)]="password" 
+          name="password" 
+          required
+          [placeholder]="isLogin ? 'Enter password' : 'At least 8 characters'"
+          [disabled]="isLoading">
+        <mat-hint *ngIf="!isLogin">Minimum 8 characters</mat-hint>
       </mat-form-field>
 
-      <button mat-raised-button color="primary" type="submit">
-        {{ isLogin ? 'Login' : 'Sign Up' }}
+      <!-- Confirm Password field - only for registration -->
+      <mat-form-field appearance="outline" *ngIf="!isLogin">
+        <mat-label>Confirm Password</mat-label>
+        <input 
+          matInput 
+          type="password" 
+          [(ngModel)]="confirmPassword" 
+          name="confirmPassword" 
+          required
+          placeholder="Re-enter your password"
+          [disabled]="isLoading">
+      </mat-form-field>
+
+      <!-- Submit button -->
+      <button 
+        mat-raised-button 
+        color="primary" 
+        type="submit" 
+        [disabled]="isLoading"
+        class="submit-button">
+        {{ isLoading ? 'Processing...' : (isLogin ? 'Login' : 'Create Account') }}
       </button>
 
+      <!-- Toggle between login and signup -->
       <p class="toggle-text">
         {{ isLogin ? 'Don\'t have an account?' : 'Already have an account?' }}
-        <button mat-button color="primary" type="button" (click)="toggleMode()">
-          {{ isLogin ? 'Sign Up' : 'Login' }}
+        <button 
+          mat-button 
+          color="primary" 
+          type="button" 
+          (click)="toggleMode()"
+          [disabled]="isLoading">
+          {{ isLogin ? 'Create Account' : 'Login' }}
         </button>
       </p>
     </form>

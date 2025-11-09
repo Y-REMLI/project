@@ -1,135 +1,137 @@
-<div class="character-list">
-  <h2>Characters</h2>
-  
-  <div class="character-actions">
-    <button (click)="exportCharacters()" class="action-button">
-      Export Characters
-    </button>
-    <label class="file-upload">
-      <input type="file" (change)="importCharacters($event)" accept=".json">
-      <span>Import Characters</span>
-    </label>
-  </div>
-  
-  <!-- Character Creation Form -->
-  <div class="character-form" *ngIf="showForm">
-    <h3>{{ editingCharacter ? 'Edit Character' : 'Create New Character' }}</h3>
-    <div class="form-group">
-      <label>Name:</label>
-      <input type="text" [(ngModel)]="currentCharacter.name" placeholder="Character name">
-    </div>
-    
-    <div class="form-group">
-      <label>Patterns (one per line):</label>
-      <textarea 
-        [(ngModel)]="patternsText" 
-        placeholder="Enter patterns (one per line)"
-        rows="4">
-      </textarea>
-    </div>
-    
-    <div class="form-group">
-      <label>Default Emotion:</label>
-      <select [(ngModel)]="currentCharacter.defaultEmotion">
-        <option value="NEUTRAL">Neutral</option>
-        <option value="HAPPY">Happy</option>
-        <option value="SAD">Sad</option>
-        <option value="ANGRY">Angry</option>
-        <option value="EXCITED">Excited</option>
-      </select>
-    </div>
-    
-    <div class="voice-settings">
-      <div class="form-group">
-        <label>Voice:</label>
-        <select [(ngModel)]="currentCharacter.voiceSettings.voice">
-          <option *ngFor="let voice of availableVoices" [value]="voice.id">
-            {{ voice.name }}
-          </option>
-        </select>
-      </div>
-      
-      <div class="form-group">
-        <label>Pitch (0.5-2.0):</label>
-        <input 
-          type="range" 
-          min="0.5" 
-          max="2.0" 
-          step="0.1" 
-          [(ngModel)]="currentCharacter.voiceSettings.pitch">
-        <span>{{ currentCharacter.voiceSettings.pitch }}</span>
-      </div>
-      
-      <div class="form-group">
-        <label>Rate (0.5-2.0):</label>
-        <input 
-          type="range" 
-          min="0.5" 
-          max="2.0" 
-          step="0.1" 
-          [(ngModel)]="currentCharacter.voiceSettings.rate">
-        <span>{{ currentCharacter.voiceSettings.rate }}</span>
-      </div>
-      
-      <div class="form-group">
-        <label>Volume (0-1.0):</label>
-        <input 
-          type="range" 
-          min="0" 
-          max="1" 
-          step="0.1" 
-          [(ngModel)]="currentCharacter.voiceSettings.volume">
-        <span>{{ currentCharacter.voiceSettings.volume }}</span>
-      </div>
-
-      <div class="voice-preview">
-        <input type="text" [(ngModel)]="previewText" placeholder="Enter preview text">
-        <button (click)="previewVoice()" class="preview-button">
-          🔊 Preview Voice
-        </button>
-      </div>
-    </div>
-    
-    <div class="form-actions">
-      <button (click)="saveCharacter()" class="primary">
-        {{ editingCharacter ? 'Update' : 'Create' }} Character
+<mat-card class="character-list-card">
+  <mat-card-header>
+    <mat-card-title>
+      <mat-icon>people</mat-icon>
+      Characters
+    </mat-card-title>
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="openAddDialog()">
+        <mat-icon>add</mat-icon>
+        Add Character
       </button>
-      <button (click)="cancelEdit()" class="secondary">Cancel</button>
     </div>
-  </div>
+  </mat-card-header>
 
-  <!-- Character List -->
-  <div class="character-grid">
-    <div *ngFor="let character of characters" class="character-card">
-      <div class="card-header">
-        <h3>{{ character.name || 'Unnamed Character' }}</h3>
-        <div class="card-actions">
-          <button (click)="editCharacter(character)" class="icon-button">✏️</button>
-          <button (click)="deleteCharacter(character)" class="icon-button">🗑️</button>
-        </div>
-      </div>
-      
-      <div class="card-content">
-        <div class="character-id">ID: {{ character.id }}</div>
-        <div class="patterns-list">
-          <strong>Patterns:</strong>
-          <ul>
-            <li *ngFor="let pattern of character.patterns">{{ pattern }}</li>
-          </ul>
-        </div>
-        <div class="character-emotion">
-          Default Emotion: {{ character.defaultEmotion }}
-        </div>
-        <div class="voice-info">
-          <div>Voice: {{ getVoiceName(character.voiceSettings.voice) }}</div>
-          <div>Pitch: {{ character.voiceSettings.pitch }}</div>
-          <div>Rate: {{ character.voiceSettings.rate }}</div>
-        </div>
-      </div>
+  <mat-card-content>
+    <!-- Loading Spinner -->
+    <div *ngIf="loading" class="loading-container">
+      <mat-spinner diameter="40"></mat-spinner>
+      <p>Loading characters...</p>
     </div>
-  </div>
 
-  <button (click)="startNewCharacter()" *ngIf="!showForm" class="add-button">
-    Add New Character
-  </button>
-</div>
+    <!-- Error Message -->
+    <div *ngIf="error && !loading" class="error-message">
+      <mat-icon>error</mat-icon>
+      <p>{{ error }}</p>
+      <button mat-button (click)="loadCharacters()">Retry</button>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && !error && characters.length === 0" class="empty-state">
+      <mat-icon>sentiment_satisfied</mat-icon>
+      <h3>No characters yet</h3>
+      <p>Add your first character to get started!</p>
+      <button mat-raised-button color="primary" (click)="openAddDialog()">
+        <mat-icon>add</mat-icon>
+        Add Character
+      </button>
+    </div>
+
+    <!-- Characters Table -->
+    <div *ngIf="!loading && !error && characters.length > 0" class="table-container">
+      <table mat-table [dataSource]="characters" class="characters-table mat-elevation-z2">
+        
+        <!-- Name Column -->
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef class="name-column">
+            <div class="header-content">
+              <mat-icon class="column-icon">person</mat-icon>
+              <span>Name</span>
+            </div>
+          </th>
+          <td mat-cell *matCellDef="let character" class="name-column">
+            <strong>{{ character.name }}</strong>
+          </td>
+        </ng-container>
+
+        <!-- Voice Column -->
+        <ng-container matColumnDef="voice">
+          <th mat-header-cell *matHeaderCellDef class="voice-column">
+            <div class="header-content">
+              <mat-icon class="column-icon">record_voice_over</mat-icon>
+              <span>Language</span>
+            </div>
+          </th>
+          <td mat-cell *matCellDef="let character" class="voice-column">
+            <div class="voice-info-cell">
+              <span class="language-name">{{ getVoiceDisplayName(character.voice) }}</span>
+              <span class="voice-id">{{ character.voice }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Pitch Column -->
+        <ng-container matColumnDef="pitch">
+          <th mat-header-cell *matHeaderCellDef class="numeric-column">
+            <div class="header-content">
+              <mat-icon class="column-icon">graphic_eq</mat-icon>
+              <span>Pitch</span>
+            </div>
+          </th>
+          <td mat-cell *matCellDef="let character" class="numeric-column">
+            <span class="numeric-value">{{ formatValue(character.pitch) }}</span>
+          </td>
+        </ng-container>
+
+        <!-- Volume Column -->
+        <ng-container matColumnDef="volume">
+          <th mat-header-cell *matHeaderCellDef class="numeric-column">
+            <div class="header-content">
+              <mat-icon class="column-icon">volume_up</mat-icon>
+              <span>Volume</span>
+            </div>
+          </th>
+          <td mat-cell *matCellDef="let character" class="numeric-column">
+            <span class="numeric-value">{{ formatValue(character.volume) }}</span>
+          </td>
+        </ng-container>
+
+        <!-- Rate Column -->
+        <ng-container matColumnDef="rate">
+          <th mat-header-cell *matHeaderCellDef class="numeric-column">
+            <div class="header-content">
+              <mat-icon class="column-icon">speed</mat-icon>
+              <span>Rate</span>
+            </div>
+          </th>
+          <td mat-cell *matCellDef="let character" class="numeric-column">
+            <span class="numeric-value">{{ formatValue(character.rate) }}</span>
+          </td>
+        </ng-container>
+
+        <!-- Actions Column -->
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-column">
+            <div class="header-content">
+              <mat-icon class="column-icon">settings</mat-icon>
+              <span>Actions</span>
+            </div>
+          </th>
+          <td mat-cell *matCellDef="let character" class="actions-column">
+            <div class="action-buttons">
+              <button mat-icon-button color="primary" (click)="openEditDialog(character)" matTooltip="Edit Character" class="action-btn">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" (click)="deleteCharacter(character)" matTooltip="Delete Character" class="action-btn">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns" class="table-header"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row"></tr>
+      </table>
+    </div>
+  </mat-card-content>
+</mat-card>
